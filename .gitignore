@@ -1,0 +1,10 @@
+bin/
+obj/
+App_Data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+.run.log
+.vs/
+.idea/
+*.user

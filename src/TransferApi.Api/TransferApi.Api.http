@@ -1,0 +1,104 @@
+@host = http://localhost:8081
+@base = {{host}}/api/v1/transactions
+
+### Health
+GET {{host}}/health
+
+### Transfer — 201 Created
+POST {{base}}/transfer
+Content-Type: application/json
+X-Idempotency-Key: demo-A
+
+{
+  "fromAccountId": "ACC-001",
+  "toAccountId": "ACC-002",
+  "amount": 1000.00,
+  "currency": "USD",
+  "description": "Payment"
+}
+
+### Same key, same body — 200 OK, X-Idempotency-Replayed: true, no second debit
+POST {{base}}/transfer
+Content-Type: application/json
+X-Idempotency-Key: demo-A
+
+{
+  "fromAccountId": "ACC-001",
+  "toAccountId": "ACC-002",
+  "amount": 1000.00,
+  "currency": "USD",
+  "description": "Payment"
+}
+
+### Same key, different amount — 409 IDEMPOTENCY_KEY_CONFLICT
+POST {{base}}/transfer
+Content-Type: application/json
+X-Idempotency-Key: demo-A
+
+{
+  "fromAccountId": "ACC-001",
+  "toAccountId": "ACC-002",
+  "amount": 5.00,
+  "currency": "USD"
+}
+
+### Insufficient funds — 422 INSUFFICIENT_FUNDS
+POST {{base}}/transfer
+Content-Type: application/json
+
+{
+  "fromAccountId": "ACC-001",
+  "toAccountId": "ACC-002",
+  "amount": 999999.00,
+  "currency": "USD"
+}
+
+### Suspended source (ACC-004) — 422 ACCOUNT_NOT_ACTIVE
+POST {{base}}/transfer
+Content-Type: application/json
+
+{
+  "fromAccountId": "ACC-004",
+  "toAccountId": "ACC-001",
+  "amount": 10.00,
+  "currency": "USD"
+}
+
+### Cross-currency (ACC-006 is EUR) — 422 CURRENCY_MISMATCH
+POST {{base}}/transfer
+Content-Type: application/json
+
+{
+  "fromAccountId": "ACC-001",
+  "toAccountId": "ACC-006",
+  "amount": 10.00,
+  "currency": "USD"
+}
+
+### Unknown account — 404 ACCOUNT_NOT_FOUND
+POST {{base}}/transfer
+Content-Type: application/json
+
+{
+  "fromAccountId": "ACC-999",
+  "toAccountId": "ACC-001",
+  "amount": 10.00,
+  "currency": "USD"
+}
+
+### Validation — 400 VALIDATION_ERROR (same account, zero amount, lowercase currency)
+POST {{base}}/transfer
+Content-Type: application/json
+
+{
+  "fromAccountId": "ACC-001",
+  "toAccountId": "ACC-001",
+  "amount": 0,
+  "currency": "usd"
+}
+
+### Read a transaction — replace the id with one returned above
+GET {{base}}/TXN-00000000000000000000000000000000
+
+### Unknown transaction — 404 TRANSACTION_NOT_FOUND
+GET {{base}}/TXN-does-not-exist
